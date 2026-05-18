@@ -24,7 +24,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
 
 export function SearchScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const { data } = useStore();
+  const { data, appendLogged } = useStore();
   const [q, setQ] = useState('');
 
   const filtered = q
@@ -36,9 +36,20 @@ export function SearchScreen({ navigation }: Props) {
     : [];
 
   const onPick = (r: SearchResult) => {
-    navigation.replace('FoodDetail', {
-      entry: { ...r, status: 'logged', time: 'now' },
-    });
+    // Insert into today's log first so the detail screen has a real entry
+    // (with id) to edit — otherwise saves have nothing to write back to.
+    const id = appendLogged(r.name, { cal: r.cal, p: r.p, c: r.c, f: r.f });
+    const entry = data.today.find((e) => e.id === id) ?? {
+      id,
+      name: r.name,
+      status: 'logged' as const,
+      cal: r.cal,
+      p: r.p,
+      c: r.c,
+      f: r.f,
+      time: 'now',
+    };
+    navigation.replace('FoodDetail', { entry });
   };
 
   return (

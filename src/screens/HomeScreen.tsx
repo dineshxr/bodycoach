@@ -16,15 +16,19 @@ import { colors } from '../theme/colors';
 import { fonts } from '../theme/fonts';
 import { Pill } from '../components/Pill';
 import { MacroFooter } from '../components/MacroFooter';
-import { SproutMark } from '../components/SproutMark';
+import { BrandMark } from '../components/BrandMark';
 import { SourceCircles } from '../components/SourceCircles';
 import {
+  ChartIcon,
+  DumbbellIcon,
   FlameIcon,
   PlusIcon,
   SettingsIcon,
   SparkleFilledIcon,
 } from '../components/icons';
 import { useStore } from '../data/store';
+import { EXERCISES_BY_ID } from '../lib/exercises';
+import { dayKey, formatWeight, formatSetWeight } from '../lib/units';
 import { useFadeIn, useShimmerOpacity } from '../components/animations';
 import type { LogEntry } from '../data/mockData';
 import type { RootStackParamList } from '../navigation/types';
@@ -32,9 +36,12 @@ import type { RootStackParamList } from '../navigation/types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
 export function HomeScreen({ navigation }: Props) {
-  const { data } = useStore();
+  const { data, workouts, weights, units } = useStore();
   const insets = useSafeAreaInsets();
   const { user, today } = data;
+  const todayStr = dayKey();
+  const todayWorkouts = workouts.filter((w) => w.date === todayStr);
+  const todayWeight = weights.find((w) => w.date === todayStr);
   const totals = today.reduce(
     (acc, e) => {
       if (e.status === 'logged' || e.status === 'ai') {
@@ -52,7 +59,7 @@ export function HomeScreen({ navigation }: Props) {
     <View style={[styles.screen, { paddingTop: insets.top + 6 }]}>
       <View style={styles.topBar}>
         <Pressable onPress={() => navigation.navigate('Coach')} style={styles.brand}>
-          <SproutMark size={22} />
+          <BrandMark size={16} />
         </Pressable>
         <Pill bg={colors.cardSolid} paddingV={9} paddingH={22}>
           <Text style={styles.todayText}>today</Text>
@@ -63,7 +70,11 @@ export function HomeScreen({ navigation }: Props) {
             <Text style={styles.streakNum}>{user.streak}</Text>
           </Pressable>
           <View style={styles.streakDivider} />
-          <Pressable onPress={() => navigation.navigate('Coach')}>
+          <Pressable onPress={() => navigation.navigate('Progress')}>
+            <ChartIcon size={16} color={colors.ink} strokeWidth={1.7} />
+          </Pressable>
+          <View style={styles.streakDivider} />
+          <Pressable onPress={() => navigation.navigate('Settings')}>
             <SettingsIcon size={16} color={colors.ink} strokeWidth={1.7} />
           </Pressable>
         </Pill>
@@ -73,6 +84,66 @@ export function HomeScreen({ navigation }: Props) {
         style={styles.list}
         contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 18, paddingBottom: 16 }}
         showsVerticalScrollIndicator={false}>
+        {todayWeight && (
+          <Pressable
+            onPress={() => navigation.navigate('WeightEntry')}
+            style={styles.bodyRow}>
+            <View style={styles.bodyRowDot} />
+            <Text style={styles.bodyRowText}>
+              {formatWeight(todayWeight.value, units)} <Text style={styles.bodyRowSub}>weight</Text>
+            </Text>
+          </Pressable>
+        )}
+
+        {todayWorkouts.map((w) => {
+          const totalSets = w.exercises.reduce(
+            (acc, e) => acc + e.sets.filter((s) => s.done).length,
+            0
+          );
+          const exNames = w.exercises
+            .map((e) => EXERCISES_BY_ID[e.exerciseId]?.name)
+            .filter(Boolean)
+            .slice(0, 3)
+            .join(', ');
+          const topSet = w.exercises
+            .flatMap((e) => e.sets.filter((s) => s.done))
+            .reduce(
+              (acc, s) => (s.weight > (acc?.weight ?? 0) ? s : acc),
+              undefined as undefined | (typeof w.exercises[0]['sets'][0])
+            );
+
+          return (
+            <Pressable
+              key={w.id}
+              onPress={() =>
+                navigation.navigate(w.endedAt ? 'Progress' : 'Workout', { workoutId: w.id } as any)
+              }
+              style={styles.workoutRow}>
+              <View style={styles.workoutLeft}>
+                <DumbbellIcon size={18} color={colors.ink} strokeWidth={1.7} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.workoutTitle}>
+                    {w.name}
+                    {!w.endedAt ? <Text style={styles.workoutLive}>  · live</Text> : null}
+                  </Text>
+                  <Text style={styles.workoutSub} numberOfLines={1}>
+                    {exNames || 'no exercises yet'}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.workoutRight}>
+                <Text style={styles.workoutSets}>{totalSets}</Text>
+                <Text style={styles.workoutSetsLabel}>sets</Text>
+                {topSet && topSet.weight > 0 ? (
+                  <Text style={styles.workoutTop}>
+                    top {formatSetWeight(topSet.weight, units)}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+
         {today.map((entry, i) => (
           <LogEntryRow
             key={entry.id}
@@ -81,6 +152,15 @@ export function HomeScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('FoodDetail', { entry })}
           />
         ))}
+
+        {today.length === 0 && todayWorkouts.length === 0 && !todayWeight && (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyTitle}>a clean slate</Text>
+            <Text style={styles.emptyBody}>
+              tap the + below to log a meal, a workout, or today's weight.
+            </Text>
+          </View>
+        )}
 
         <Pressable onPress={() => navigation.navigate('AddSheet')} style={styles.addHint}>
           <PlusIcon size={15} color={colors.ink3} strokeWidth={1.8} />
@@ -136,6 +216,12 @@ function LogEntryRow({
         <SparkleFilledIcon size={13} color={colors.lilac} />
         <Text style={styles.aiNum}>{entry.cal}</Text>
         <Text style={styles.aiCalLabel}>cal</Text>
+      </View>
+    );
+  } else if (entry.status === 'error') {
+    right = (
+      <View style={styles.rightInline}>
+        <Text style={styles.errorBadge}>retry</Text>
       </View>
     );
   }
@@ -201,6 +287,119 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
+  },
+  bodyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+  },
+  bodyRowDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+    backgroundColor: colors.mint,
+  },
+  bodyRowText: {
+    fontFamily: fonts.serif,
+    fontSize: 18,
+    color: colors.ink,
+    letterSpacing: -0.2,
+  },
+  bodyRowSub: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.ink3,
+  },
+  workoutRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: colors.cardSolid,
+    borderRadius: 16,
+    marginVertical: 6,
+    gap: 12,
+    shadowColor: '#28200A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  workoutLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  workoutTitle: {
+    fontFamily: fonts.sansSemi,
+    fontSize: 14.5,
+    color: colors.ink,
+  },
+  workoutLive: {
+    fontFamily: fonts.sansMed,
+    fontSize: 12,
+    color: colors.mint,
+  },
+  workoutSub: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.ink3,
+    marginTop: 1,
+  },
+  workoutRight: {
+    alignItems: 'flex-end',
+    gap: 1,
+  },
+  workoutSets: {
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    color: colors.ink,
+    letterSpacing: -0.3,
+    lineHeight: 24,
+  },
+  workoutSetsLabel: {
+    fontFamily: fonts.sans,
+    fontSize: 10.5,
+    color: colors.ink3,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  workoutTop: {
+    fontFamily: fonts.mono,
+    fontSize: 10.5,
+    color: colors.ink2,
+    marginTop: 2,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    gap: 6,
+  },
+  emptyTitle: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 26,
+    color: colors.ink,
+    letterSpacing: -0.4,
+  },
+  emptyBody: {
+    fontFamily: fonts.sans,
+    fontSize: 13.5,
+    color: colors.ink2,
+    textAlign: 'center',
+    paddingHorizontal: 24,
+    lineHeight: 19,
+  },
+  errorBadge: {
+    fontFamily: fonts.sansMed,
+    fontSize: 11,
+    color: '#7E2C2C',
+    backgroundColor: colors.roseSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',

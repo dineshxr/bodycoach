@@ -163,3 +163,18 @@ export const RefreshIcon = ({ size, color = '#000', strokeWidth }: IconProps) =>
     <Path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" />
   </Svg>
 );
+
+export const ChartIcon = ({ size, color = '#000', strokeWidth }: IconProps) => (
+  <Svg {...baseProps(size, color, strokeWidth)}>
+    <Path d="M4 19V10" />
+    <Path d="M10 19V5" />
+    <Path d="M16 19v-7" />
+    <Path d="M22 19H2" />
+  </Svg>
+);
+
+export const DumbbellIcon = ({ size, color = '#000', strokeWidth = 1.6 }: IconProps) => (
+  <Svg {...baseProps(size, color, strokeWidth)}>
+    <Path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12" />
+  </Svg>
+);

@@ -242,7 +242,7 @@ function PermissionPrompt({ onRequest }: { onRequest: () => void }) {
     <View style={{ alignItems: 'center', gap: 8 }}>
       <Text style={styles.serifLine}>your mic is off</Text>
       <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.ink3, textAlign: 'center' }}>
-        sprout needs your microphone to talk with you.
+        Body Factor needs your microphone to talk with you.
       </Text>
       <Pressable onPress={onRequest} style={styles.permBtn}>
         <Text style={styles.permBtnText}>enable mic</Text>
