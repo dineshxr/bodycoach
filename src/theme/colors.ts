@@ -1,4 +1,4 @@
-// Sprout palette — warm pastels, mapped from the prototype's oklch tokens to
+// Body Factor palette — warm pastels, mapped from the prototype's oklch tokens to
 // hex/rgba so React Native StyleSheet accepts them.
 
 export const colors = {

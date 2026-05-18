@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useEffect, useRef } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -36,7 +37,18 @@ type Props = NativeStackScreenProps<RootStackParamList, 'AddSheet'>;
 export function AddSheetScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
-  const { appendThinking, resolveEntry } = useStore();
+  const { appendThinking, estimateAndResolve, startWorkout, hasNutritionApi } = useStore();
+
+  const onStartWorkout = async () => {
+    close();
+    const w = await startWorkout();
+    navigation.navigate('Workout', { workoutId: w.id });
+  };
+
+  const onLogWeight = () => {
+    close();
+    navigation.navigate('WeightEntry');
+  };
 
   const slide = useRef(new Animated.Value(400)).current;
   useEffect(() => {
@@ -51,11 +63,12 @@ export function AddSheetScreen({ navigation }: Props) {
   const close = () => navigation.goBack();
 
   const submit = () => {
-    if (!text.trim()) return;
-    const id = appendThinking(text);
-    setTimeout(() => {
-      resolveEntry(id, { cal: 340, p: 18, c: 42, f: 11 });
-    }, 2400);
+    const desc = text.trim();
+    if (!desc) return;
+    const id = appendThinking(desc);
+    // Fire-and-forget — the entry shows a "thinking" shimmer until the
+    // Perplexity round-trip resolves it (or flips it to an error state).
+    estimateAndResolve(id, desc).catch(() => {});
     close();
   };
 
@@ -75,6 +88,13 @@ export function AddSheetScreen({ navigation }: Props) {
 
           <Text style={styles.title}>add a meal</Text>
           <Text style={styles.sub}>describe it in your own words, or pick a method</Text>
+          {!hasNutritionApi && (
+            <View style={styles.warnBanner}>
+              <Text style={styles.warnText}>
+                Coach can't estimate macros until EXPO_PUBLIC_PERPLEXITY_API_KEY is set in .env.
+              </Text>
+            </View>
+          )}
 
           <View style={styles.input}>
             <SparkleFilledIcon size={16} color={colors.lilac} />
@@ -124,6 +144,21 @@ export function AddSheetScreen({ navigation }: Props) {
             />
           </View>
 
+          <View style={styles.quickRow}>
+            <QuickAction
+              icon={<DumbbellIcon />}
+              label="workout"
+              sub="log sets + reps"
+              onPress={onStartWorkout}
+            />
+            <QuickAction
+              icon={<ScaleIcon />}
+              label="weight"
+              sub="track trend"
+              onPress={onLogWeight}
+            />
+          </View>
+
           <Pressable
             onPress={() => {
               close();
@@ -154,6 +189,56 @@ export function AddSheetScreen({ navigation }: Props) {
         </Animated.View>
       </KeyboardAvoidingView>
     </View>
+  );
+}
+
+function QuickAction({
+  icon,
+  label,
+  sub,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  sub: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.quick, { transform: [{ scale: pressed ? 0.98 : 1 }] }]}>
+      <View style={styles.quickIcon}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.quickLabel}>{label}</Text>
+        <Text style={styles.quickSub}>{sub}</Text>
+      </View>
+      <ChevronRightIcon size={16} color={colors.ink3} />
+    </Pressable>
+  );
+}
+
+function DumbbellIcon() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+      <Rect x={2} y={9} width={3} height={6} rx={1} fill={colors.ink} />
+      <Rect x={19} y={9} width={3} height={6} rx={1} fill={colors.ink} />
+      <Rect x={6} y={10.5} width={12} height={3} rx={1} fill={colors.ink} />
+    </Svg>
+  );
+}
+
+function ScaleIcon() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+      <Rect x={4} y={5} width={16} height={14} rx={3} stroke={colors.ink} strokeWidth={1.6} />
+      <Path
+        d="M8 10 L12 14 L16 9"
+        stroke={colors.ink}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -220,7 +305,20 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 13,
     color: colors.ink3,
-    marginBottom: 18,
+    marginBottom: 12,
+  },
+  warnBanner: {
+    backgroundColor: colors.peachSoft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    marginBottom: 12,
+  },
+  warnText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: '#7A4423',
+    lineHeight: 16,
   },
   input: {
     backgroundColor: colors.cardSolid,
@@ -283,6 +381,44 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   methodSub: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.ink3,
+  },
+  quickRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+  },
+  quick: {
+    flex: 1,
+    backgroundColor: colors.cardSolid,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    shadowColor: '#28200A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 12,
+    elevation: 1,
+  },
+  quickIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: colors.bgDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickLabel: {
+    fontFamily: fonts.sansMed,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  quickSub: {
     fontFamily: fonts.sans,
     fontSize: 11,
     color: colors.ink3,

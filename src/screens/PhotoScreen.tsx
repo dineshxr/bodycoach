@@ -189,7 +189,7 @@ function CameraFallback({
         <Text style={styles.permSub}>
           {status?.canAskAgain === false
             ? 'enable camera in system settings to log meals from photos.'
-            : 'sprout needs your camera to log meals from photos.'}
+            : 'Body Factor needs your camera to log meals from photos.'}
         </Text>
         {status?.canAskAgain !== false && (
           <Pressable onPress={onRequest} style={styles.permBtn}>

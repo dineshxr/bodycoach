@@ -1,4 +1,4 @@
-// Reusable animation hooks for Sprout — fade, shimmer, pulse, breath, wave bars.
+// Reusable animation hooks for Body Factor — fade, shimmer, pulse, breath, wave bars.
 // Pure RN Animated (no reanimated dep) so the app runs in Expo Go without prebuild.
 
 import { useEffect, useRef, useState } from 'react';

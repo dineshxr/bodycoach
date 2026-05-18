@@ -23,7 +23,7 @@ import {
 } from '@expo-google-fonts/jetbrains-mono';
 
 import { RootNavigator } from './src/navigation/RootNavigator';
-import { StoreProvider } from './src/data/store';
+import { StoreProvider, useStore } from './src/data/store';
 import { colors } from './src/theme/colors';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -42,25 +42,39 @@ export default function App() {
     JetBrainsMono_600SemiBold,
   });
 
-  const onReady = useCallback(async () => {
-    if (fontsLoaded || fontError) {
-      await SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
-
   if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>
-      <View style={styles.root} onLayout={onReady}>
+      <View style={styles.root}>
         <StatusBar style="dark" />
         <StoreProvider>
-          <NavigationContainer>
-            <RootNavigator />
-          </NavigationContainer>
+          <Boot />
         </StoreProvider>
       </View>
     </SafeAreaProvider>
+  );
+}
+
+// Sits inside StoreProvider so we can hold the native splash until the
+// onboarding flag has been read from AsyncStorage. Prevents a flash of an
+// empty Home screen on first launch.
+function Boot() {
+  const { onboarded } = useStore();
+  const onReady = useCallback(async () => {
+    if (onboarded !== null) {
+      await SplashScreen.hideAsync();
+    }
+  }, [onboarded]);
+
+  if (onboarded === null) return null;
+
+  return (
+    <View style={styles.root} onLayout={onReady}>
+      <NavigationContainer>
+        <RootNavigator />
+      </NavigationContainer>
+    </View>
   );
 }
 

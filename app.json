@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "sprout-app",
-    "slug": "sprout-app",
+    "name": "Body Factor",
+    "slug": "body-factor",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,20 +10,21 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#FAF5EB"
     },
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Sprout uses your camera to log meals from photos.",
-        "NSMicrophoneUsageDescription": "Sprout uses your microphone for voice chat with your coach.",
-        "NSPhotoLibraryUsageDescription": "Sprout reads photos from your library to log meals."
+        "NSCameraUsageDescription": "Body Factor uses your camera to log meals from photos.",
+        "NSMicrophoneUsageDescription": "Body Factor uses your microphone for voice chat with your coach.",
+        "NSPhotoLibraryUsageDescription": "Body Factor reads photos from your library to log meals."
       }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#FAF5EB"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -39,21 +40,28 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Sprout uses your camera to log meals from photos."
+          "cameraPermission": "Body Factor uses your camera to log meals from photos."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Sprout uses your microphone for voice chat with your coach."
+          "microphonePermission": "Body Factor uses your microphone for voice chat with your coach."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Sprout reads photos from your library to log meals."
+          "photosPermission": "Body Factor reads photos from your library to log meals."
         }
-      ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#88CCB7"
+        }
+      ],
+      "expo-apple-authentication"
     ]
   }
 }

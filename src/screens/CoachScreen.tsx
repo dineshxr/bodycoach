@@ -98,17 +98,19 @@ export function CoachScreen({ navigation }: Props) {
         ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 18, paddingVertical: 20 }}>
-        <View style={{ marginBottom: 18 }}>
-          <Text style={styles.lookingLabel}>looking at today</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
-            <InsightChip type="win" text="protein streak — 7 days" />
-            <InsightChip type="nudge" text="undereating pre-workout" />
-            <InsightChip type="info" text="sleep aligns with calories" />
-          </ScrollView>
-        </View>
+        {data.coachInsights.length > 0 && (
+          <View style={{ marginBottom: 18 }}>
+            <Text style={styles.lookingLabel}>looking at today</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingBottom: 4 }}>
+              {data.coachInsights.map((insight, i) => (
+                <InsightChip key={i} type={insight.type} text={insight.text} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
 
         {messages.map((m, i) => (
           <Bubble key={i} m={m} delay={i * 30} />

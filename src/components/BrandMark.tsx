@@ -1,4 +1,5 @@
-// Sprout brandmark — handlettered serif italic wordmark + sprout glyph.
+// Body Factor brandmark — small leaf glyph + serif wordmark.
+// "Body" in regular serif, "Factor" in italic for a quiet editorial accent.
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -8,10 +9,10 @@ import { fonts } from '../theme/fonts';
 
 type Props = { size?: number; color?: string };
 
-export function SproutMark({ size = 22, color = colors.ink }: Props) {
+export function BrandMark({ size = 22, color = colors.ink }: Props) {
   return (
     <View style={styles.row}>
-      <Svg width={size * 0.85} height={size * 0.85} viewBox="0 0 20 20" fill="none">
+      <Svg width={size * 0.95} height={size * 0.95} viewBox="0 0 20 20" fill="none">
         <Path d="M10 18 V 9" stroke={color} strokeWidth={1.4} strokeLinecap="round" />
         <Path
           d="M10 11 C 6 11, 4 9, 4 6 C 7 6, 10 8, 10 11 Z"
@@ -28,7 +29,10 @@ export function SproutMark({ size = 22, color = colors.ink }: Props) {
           strokeLinejoin="round"
         />
       </Svg>
-      <Text style={[styles.word, { fontSize: size, color }]}>sprout</Text>
+      <View style={styles.wordRow}>
+        <Text style={[styles.body, { fontSize: size, color }]}>Body</Text>
+        <Text style={[styles.factor, { fontSize: size, color }]}>Factor</Text>
+      </View>
     </View>
   );
 }
@@ -37,12 +41,21 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+  },
+  wordRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
     gap: 4,
   },
-  word: {
+  body: {
+    fontFamily: fonts.serif,
+    letterSpacing: -0.4,
+    includeFontPadding: false,
+  },
+  factor: {
     fontFamily: fonts.serifItalic,
     letterSpacing: -0.2,
-    lineHeight: undefined,
     includeFontPadding: false,
   },
 });
